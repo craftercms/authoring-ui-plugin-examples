@@ -8,6 +8,7 @@ const { useState, useEffect, useId, useMemo } = craftercms.libs.React;
 const { Box, Grid, Typography, List, ListItem, ListItemText } = craftercms.libs.MaterialUI;
 const { fetchAll } = craftercms.services.sites;
 const { LoadingState, SiteCard, PathSelector, PathNavigatorTree } = craftercms.components;
+const { contentTypesForParse } = craftercms.utils.contentType;
 
 var en = {
 	"org.craftercms.examples.sitesView.noContentTypesMessage": "There are no content types",
@@ -134,7 +135,7 @@ function ProjectsView(props) {
     if (!sites) {
         return jsx(LoadingState, {});
     }
-    return (jsxs(Box, { sx: { p: 1 }, children: [jsx(Grid, { container: true, spacing: 2, children: sites.map(function (site) { return (jsx(Grid, { item: true, children: jsx(SiteCard, { site: site, onSiteClick: function () { return undefined; }, onDeleteSiteClick: null, onEditSiteClick: null, onPublishButtonClick: null, publishingStatus: false, onDuplicateSiteClick: null }) }, site.id)); }) }), jsx(Typography, { variant: "body2", textAlign: "center", children: jsx(FormattedMessage, { id: "org.craftercms.examples.sitesView.numOfProjectsMessage", defaultMessage: "You have {total, plural, one {one project} other {{total} projects}}", values: { total: sites.total } }) })] }));
+    return (jsxs(Box, { sx: { p: 1 }, children: [jsx(Grid, { container: true, spacing: 2, children: sites.map(function (site) { return (jsx(Grid, { children: jsx(SiteCard, { site: site, onSiteClick: function () { return undefined; }, onDeleteSiteClick: null, onEditSiteClick: null, onPublishButtonClick: null, onDuplicateSiteClick: null }) }, site.id)); }) }), jsx(Typography, { variant: "body2", textAlign: "center", children: jsx(FormattedMessage, { id: "org.craftercms.examples.sitesView.numOfProjectsMessage", defaultMessage: "You have {total, plural, one {one project} other {{total} projects}}", values: { total: sites.total } }) })] }));
 }
 
 function PathExploringView(props) {
@@ -160,7 +161,7 @@ function PathExploringView(props) {
  */
 
 function useActiveSiteId() {
-  return useSelector((state) => state.sites.active);
+	return useSelector((state) => state.sites.active);
 }
 
 /*
@@ -180,7 +181,7 @@ function useActiveSiteId() {
  */
 
 const useSelection =
-  useSelector ;
+	useSelector ;
 
 /*
  * Copyright (C) 2007-2022 Crafter Software Corporation. All Rights Reserved.
@@ -202,7 +203,6 @@ const contentTypeDropTargetsResponse = /*#__PURE__*/ createAction('CONTENT_TYPE_
 const FETCH_CONTENT_TYPES = 'FETCH_CONTENT_TYPES';
 const fetchContentTypes = /*#__PURE__*/ createAction(FETCH_CONTENT_TYPES);
 /*#__PURE__*/ createAction(contentTypeDropTargetsResponse.type);
-// endregion
 
 /*
  * Copyright (C) 2007-2022 Crafter Software Corporation. All Rights Reserved.
@@ -221,15 +221,20 @@ const fetchContentTypes = /*#__PURE__*/ createAction(FETCH_CONTENT_TYPES);
  */
 
 function useContentTypes() {
-  const dispatch = useDispatch();
-  const site = useActiveSiteId();
-  const { byId, isFetching } = useSelection((state) => state.contentTypes);
-  useEffect(() => {
-    if (!byId && site && isFetching === null) {
-      dispatch(fetchContentTypes());
-    }
-  }, [dispatch, site, byId, isFetching]);
-  return byId;
+	const dispatch = useDispatch();
+	const site = useActiveSiteId();
+	const { byId, isFetching } = useSelection((state) => state.contentTypes);
+	const uiConfigFetching = useSelection((state) => state.uiConfig?.isFetching);
+	const controls = useSelection((state) => state.uiConfig?.controls);
+	useEffect(() => {
+		if (!byId && site && isFetching === null) {
+			dispatch(fetchContentTypes());
+		}
+	}, [dispatch, site, byId, isFetching]);
+	return useMemo(
+		() => contentTypesForParse(byId, { isFetching: uiConfigFetching, controls }),
+		[byId, uiConfigFetching, controls]
+	);
 }
 
 /*
@@ -249,21 +254,21 @@ function useContentTypes() {
  */
 
 function useContentTypeList(filterFn = null) {
-  const byId = useContentTypes();
-  return useMemo(
-    () => {
-      if (!byId) {
-        return null;
-      } else {
-        const list = Object.values(byId);
-        return Boolean(filterFn) ? list.filter(filterFn) : list;
-      }
-    },
-    // Filter omitted purposely to facilitate use without need
-    // to memoize filterFn on the consumer side
-    // eslint-disable-next-line
-    [byId]
-  );
+	const byId = useContentTypes();
+	return useMemo(
+		() => {
+			if (!byId) {
+				return null;
+			} else {
+				const list = Object.values(byId);
+				return Boolean(filterFn) ? list.filter(filterFn) : list;
+			}
+		},
+		// Filter omitted purposely to facilitate use without need
+		// to memoize filterFn on the consumer side
+		// eslint-disable-next-line
+		[byId]
+	);
 }
 
 function ContentTypesView(props) {
