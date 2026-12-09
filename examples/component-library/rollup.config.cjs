@@ -3,38 +3,15 @@
 const typescript = require('@rollup/plugin-typescript');
 const commonjs = require('@rollup/plugin-commonjs');
 const resolve = require('@rollup/plugin-node-resolve');
-const replaceImportsWithVars = require('rollup-plugin-replace-imports-with-vars');
 const json = require('@rollup/plugin-json');
 const copy = require('rollup-plugin-copy');
 // const { terser } = require('rollup-plugin-terser');
 const replace = require('@rollup/plugin-replace');
 const path = require('path');
+// The preset is an ES module; from a CommonJS config, take its default export (Node 22+ can require ES modules).
+const studio = require('@craftercms/vite-plugin-studio').default;
 
 const extensions = ['.js', '.jsx', '.ts', '.tsx'];
-
-const globals = {
-  react: 'craftercms.libs.React',
-  rxjs: 'craftercms.libs.rxjs',
-  'rxjs/operators': 'craftercms.libs.rxjs',
-  // jsx runtime part of Studio's runtime starting 4.1.2
-  'react/jsx-runtime': 'craftercms.libs?.reactJsxRuntime',
-  '@emotion/css/create-instance': 'craftercms.libs.createEmotion',
-  'react-dom': 'craftercms.libs.ReactDOM',
-  'react-intl': 'craftercms.libs.ReactIntl',
-  'react-redux': 'craftercms.libs.ReactRedux',
-  '@mui/material': 'craftercms.libs.MaterialUI',
-  '@craftercms/studio-ui': 'craftercms.components',
-  '@craftercms/studio-ui/components': 'craftercms.components',
-  '@mui/material/utils': 'craftercms.libs.MaterialUI',
-  '@reduxjs/toolkit': 'craftercms.libs.ReduxToolkit'
-};
-
-const replacementRegExps = {
-  '@craftercms/studio-ui/(components|icons|utils|services)/(.+)': (exec) =>
-    `craftercms.${exec[1]}.${exec[2].split('/').pop()}`,
-  '@mui/material/(.+)': (exec) => `craftercms.libs.MaterialUI.${exec[1]}`,
-  '@mui/icons-material/(.+(Rounded|Outlined))$': (exec) => `craftercms.utils.constants.components.get('${exec[0]}')`
-};
 
 const authoringPluginsRoot = path.resolve(__dirname, '../../authoring/static-assets/plugins/org/craftercms/examples');
 
@@ -45,12 +22,14 @@ function createConfig({ input, file, copyDest }) {
     output: [
       {
         file,
-        format: 'es',
-        globals
+        format: 'es'
       }
     ],
-    external: Object.keys(globals).concat(Object.keys(replacementRegExps).map((str) => new RegExp(str))),
     plugins: [
+      // Reads the shared libraries (React, react-intl, react-redux, rxjs, MUI, emotion, @craftercms/studio-ui) from
+      // Studio (craftercms.modules) and stamps the build.
+      // Must come before resolve(); see @craftercms/vite-plugin-studio's README.
+      studio(),
       json(),
       replace({
         preventAssignment: true,
@@ -58,11 +37,6 @@ function createConfig({ input, file, copyDest }) {
         'import.meta.env.MODE': JSON.stringify('production')
       }),
       typescript({ tsconfig: './tsconfig.json', compilerOptions: { noEmit: false } }),
-      replaceImportsWithVars({
-        replacementLookup: globals,
-        replacementRegExps
-      }),
-      // !!: If used, terser should be after `replaceImportsWithVars`
       // terser(),
       resolve({ extensions }),
       commonjs(),
@@ -70,7 +44,9 @@ function createConfig({ input, file, copyDest }) {
         hook: 'closeBundle',
         targets: [
           {
-            src: file,
+            // The build manifest (<file>.stamp.json) is installed beside the bundle: Studio reads it before
+            // importing the plugin, and Plugin Management shows the build info from it.
+            src: [file, `${file}.stamp.json`],
             dest: copyDest
           }
         ]
@@ -79,6 +55,8 @@ function createConfig({ input, file, copyDest }) {
   };
 }
 
+// One build per entry: in a single build, Rollup would move code the entries share into a chunk imported by relative
+// path. Each entry is built alone until path-style plugin file URLs (craftersoftware/craftercms#9656).
 module.exports = [
   createConfig({
     input: 'src/index.tsx',

@@ -1,0 +1,29 @@
+{
+  "pluginId": "org.craftercms.examples",
+  "pluginVersion": "1.0.0",
+  "crafterCmsVersions": [
+    {
+      "major": 5,
+      "minor": 0,
+      "patch": 0
+    }
+  ],
+  "studioUi": "6.0.0-alpha.0",
+  "productVersions": [
+    "5.0"
+  ],
+  "externals": [
+    "@craftercms/studio-ui",
+    "@craftercms/studio-ui/components/ToolsPanelListItemButton",
+    "@craftercms/studio-ui/hooks/useContentTypeList",
+    "@craftercms/studio-ui/services/sites",
+    "@craftercms/studio-ui/state/actions/dialogs",
+    "@craftercms/studio-ui/state/actions/system",
+    "@emotion/css/create-instance",
+    "@mui/material",
+    "react",
+    "react-intl",
+    "react-redux",
+    "react/jsx-runtime"
+  ]
+}

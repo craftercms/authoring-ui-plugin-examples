@@ -1,0 +1,16 @@
+{
+  "pluginId": "org.craftercms.examples",
+  "pluginVersion": "1.0.0",
+  "crafterCmsVersions": [
+    {
+      "major": 5,
+      "minor": 0,
+      "patch": 0
+    }
+  ],
+  "studioUi": "6.0.0-alpha.0",
+  "productVersions": [
+    "5.0"
+  ],
+  "externals": []
+}

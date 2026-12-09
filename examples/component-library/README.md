@@ -6,7 +6,15 @@ This example demonstrates how to create a CrafterCMS extension that exports:
 - An **FE2 form control** (NASA APOD)
 - An **FE2 data source** (NASA APOD image)
 
-Sources live under `src/`; Rollup builds **three** bundles into `authoring/static-assets/plugins/org/craftercms/examples/`.
+Sources live under `src/`; Rollup builds **three** bundles into `authoring/static-assets/plugins/org/craftercms/examples/`
+with `@craftercms/vite-plugin-studio`: React, React DOM, react-intl, react-redux, rxjs, MUI, emotion and
+`@craftercms/studio-ui` are read from Studio at runtime instead of being bundled, and each bundle gets a build manifest
+(`index.js.stamp.json`) that is installed beside it. The bundles need CrafterCMS 5; building needs Node 22 or later.
+
+Each bundle is built on its own. Built together, Rollup would write the code the entries share once to a shared chunk
+that each bundle imports by relative path (and a lazy `import()` to a chunk of its own), which needs the files served
+from the plugin's folder. Each entry is built alone until path-style plugin file URLs
+([craftersoftware/craftercms#9656](https://github.com/craftersoftware/craftercms/issues/9656)).
 
 ## Build
 

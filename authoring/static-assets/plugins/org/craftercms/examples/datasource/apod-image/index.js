@@ -1,3 +1,37 @@
+function isPlainObject(value) {
+	if (value === null || typeof value !== 'object') return false;
+	const prototype = Object.getPrototypeOf(value);
+	return prototype === Object.prototype || prototype === null;
+}
+
+function canSet(object, key) {
+	const property = Object.getOwnPropertyDescriptor(object, key);
+	return property ? Boolean(property.writable || property.set) : Object.isExtensible(object);
+}
+
+
+function pluginExportOf(entry) {
+	return entry.plugin !== undefined && entry.plugin !== null ? entry.plugin : entry.default;
+}
+
+
+function stampEntry(entry, build) {
+	const loaded = pluginExportOf(entry);
+	const stamped = applyBuildInfo(loaded, build);
+	return {
+		plugin: entry.plugin === loaded ? stamped : entry.plugin,
+		default: entry.default === loaded ? stamped : entry.default
+	};
+}
+
+
+function applyBuildInfo(descriptor, build) {
+	if (!isPlainObject(descriptor)) return descriptor;
+	const updates = build.pluginId ? { build, id: build.pluginId } : { build };
+	const target = Object.keys(updates).every((key) => canSet(descriptor, key)) ? descriptor : { ...descriptor };
+	return Object.assign(target, updates);
+}
+
 /******************************************************************************
 Copyright (c) Microsoft Corporation.
 
@@ -214,4 +248,7 @@ var plugin = {
     }
 };
 
-export { plugin as default };
+const __stamped = stampEntry({ default: plugin }, {"pluginId":"org.craftercms.examples","pluginVersion":"1.0.0","crafterCmsVersions":[{"major":5,"minor":0,"patch":0}],"studioUi":"6.0.0-alpha.0","productVersions":["5.0"]});
+var apodImagePlugin = __stamped.default;
+
+export { apodImagePlugin as default };

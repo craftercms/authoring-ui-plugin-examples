@@ -1,22 +1,36 @@
-const { jsxs, jsx } = craftercms.libs?.reactJsxRuntime;
-const { useState, useEffect, useMemo, useCallback } = craftercms.libs.React;
-const Alert = craftercms.libs.MaterialUI.Alert && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Alert, 'default') ? craftercms.libs.MaterialUI.Alert['default'] : craftercms.libs.MaterialUI.Alert;
-const Box = craftercms.libs.MaterialUI.Box && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Box, 'default') ? craftercms.libs.MaterialUI.Box['default'] : craftercms.libs.MaterialUI.Box;
-const Card = craftercms.libs.MaterialUI.Card && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Card, 'default') ? craftercms.libs.MaterialUI.Card['default'] : craftercms.libs.MaterialUI.Card;
-const CardContent = craftercms.libs.MaterialUI.CardContent && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.CardContent, 'default') ? craftercms.libs.MaterialUI.CardContent['default'] : craftercms.libs.MaterialUI.CardContent;
-const CardMedia = craftercms.libs.MaterialUI.CardMedia && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.CardMedia, 'default') ? craftercms.libs.MaterialUI.CardMedia['default'] : craftercms.libs.MaterialUI.CardMedia;
-const Stack = craftercms.libs.MaterialUI.Stack && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Stack, 'default') ? craftercms.libs.MaterialUI.Stack['default'] : craftercms.libs.MaterialUI.Stack;
-const Typography = craftercms.libs.MaterialUI.Typography && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Typography, 'default') ? craftercms.libs.MaterialUI.Typography['default'] : craftercms.libs.MaterialUI.Typography;
-const Tooltip = craftercms.libs.MaterialUI.Tooltip && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Tooltip, 'default') ? craftercms.libs.MaterialUI.Tooltip['default'] : craftercms.libs.MaterialUI.Tooltip;
-const IconButton = craftercms.libs.MaterialUI.IconButton && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.IconButton, 'default') ? craftercms.libs.MaterialUI.IconButton['default'] : craftercms.libs.MaterialUI.IconButton;
-const DeleteOutlineOutlinedIcon = craftercms.utils.constants.components.get('@mui/icons-material/DeleteOutlineOutlined') && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get('@mui/icons-material/DeleteOutlineOutlined'), 'default') ? craftercms.utils.constants.components.get('@mui/icons-material/DeleteOutlineOutlined')['default'] : craftercms.utils.constants.components.get('@mui/icons-material/DeleteOutlineOutlined');
-const VisibilityOutlinedIcon = craftercms.utils.constants.components.get('@mui/icons-material/VisibilityOutlined') && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get('@mui/icons-material/VisibilityOutlined'), 'default') ? craftercms.utils.constants.components.get('@mui/icons-material/VisibilityOutlined')['default'] : craftercms.utils.constants.components.get('@mui/icons-material/VisibilityOutlined');
-const CachedOutlinedIcon = craftercms.utils.constants.components.get('@mui/icons-material/CachedOutlined') && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get('@mui/icons-material/CachedOutlined'), 'default') ? craftercms.utils.constants.components.get('@mui/icons-material/CachedOutlined')['default'] : craftercms.utils.constants.components.get('@mui/icons-material/CachedOutlined');
-const ListItemIcon = craftercms.libs.MaterialUI.ListItemIcon && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItemIcon, 'default') ? craftercms.libs.MaterialUI.ListItemIcon['default'] : craftercms.libs.MaterialUI.ListItemIcon;
-const MenuItem = craftercms.libs.MaterialUI.MenuItem && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.MenuItem, 'default') ? craftercms.libs.MaterialUI.MenuItem['default'] : craftercms.libs.MaterialUI.MenuItem;
-const ListItemText = craftercms.libs.MaterialUI.ListItemText && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItemText, 'default') ? craftercms.libs.MaterialUI.ListItemText['default'] : craftercms.libs.MaterialUI.ListItemText;
-const Button = craftercms.libs.MaterialUI.Button && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Button, 'default') ? craftercms.libs.MaterialUI.Button['default'] : craftercms.libs.MaterialUI.Button;
-const { MenuList } = craftercms.libs.MaterialUI;
+function isPlainObject(value) {
+	if (value === null || typeof value !== 'object') return false;
+	const prototype = Object.getPrototypeOf(value);
+	return prototype === Object.prototype || prototype === null;
+}
+
+function canSet(object, key) {
+	const property = Object.getOwnPropertyDescriptor(object, key);
+	return property ? Boolean(property.writable || property.set) : Object.isExtensible(object);
+}
+
+
+function pluginExportOf(entry) {
+	return entry.plugin !== undefined && entry.plugin !== null ? entry.plugin : entry.default;
+}
+
+
+function stampEntry(entry, build) {
+	const loaded = pluginExportOf(entry);
+	const stamped = applyBuildInfo(loaded, build);
+	return {
+		plugin: entry.plugin === loaded ? stamped : entry.plugin,
+		default: entry.default === loaded ? stamped : entry.default
+	};
+}
+
+
+function applyBuildInfo(descriptor, build) {
+	if (!isPlainObject(descriptor)) return descriptor;
+	const updates = build.pluginId ? { build, id: build.pluginId } : { build };
+	const target = Object.keys(updates).every((key) => canSet(descriptor, key)) ? descriptor : { ...descriptor };
+	return Object.assign(target, updates);
+}
 
 /******************************************************************************
 Copyright (c) Microsoft Corporation.
@@ -78,6 +92,99 @@ typeof SuppressedError === "function" ? SuppressedError : function (error, suppr
     return e.name = "SuppressedError", e.error = error, e.suppressed = suppressed, e;
 };
 
+const modules = new Map();
+
+
+function readShared(specifier) {
+	if (modules.has(specifier)) return modules.get(specifier);
+
+	const registry = globalThis.craftercms && globalThis.craftercms.modules;
+	if (!registry) {
+		throw new Error(
+			'This plugin was built with @craftercms/vite-plugin-studio and needs a Studio that provides craftercms.modules (CrafterCMS 5+).'
+		);
+	}
+	const found = registry.get(specifier);
+	if (!found) throw new Error('This Studio does not provide "' + specifier + '" to plugins (craftercms.modules).');
+	modules.set(specifier, found);
+	return found;
+}
+
+const __module$h = readShared("react/jsx-runtime");
+'default' in __module$h ? __module$h.default : __module$h;
+const jsx$1 = __module$h["jsx"];
+const jsxs = __module$h["jsxs"];
+
+const __module$g = readShared("react");
+'default' in __module$g ? __module$g.default : __module$g;
+const useCallback = __module$g["useCallback"];
+const useEffect = __module$g["useEffect"];
+const useMemo = __module$g["useMemo"];
+const useState = __module$g["useState"];
+
+const __module$f = readShared("@mui/material/Alert");
+var Alert = 'default' in __module$f ? __module$f.default : __module$f;
+
+const __module$e = readShared("@mui/material/Box");
+var Box = 'default' in __module$e ? __module$e.default : __module$e;
+
+const __module$d = readShared("@mui/material/Card");
+var Card = 'default' in __module$d ? __module$d.default : __module$d;
+
+const __module$c = readShared("@mui/material/CardContent");
+var CardContent = 'default' in __module$c ? __module$c.default : __module$c;
+
+const __module$b = readShared("@mui/material/CardMedia");
+var CardMedia = 'default' in __module$b ? __module$b.default : __module$b;
+
+const __module$a = readShared("@mui/material/Stack");
+var Stack = 'default' in __module$a ? __module$a.default : __module$a;
+
+const __module$9 = readShared("@mui/material/Typography");
+var Typography = 'default' in __module$9 ? __module$9.default : __module$9;
+
+const __module$8 = readShared("@mui/material/Tooltip");
+var Tooltip = 'default' in __module$8 ? __module$8.default : __module$8;
+
+const __module$7 = readShared("@mui/material/IconButton");
+var IconButton = 'default' in __module$7 ? __module$7.default : __module$7;
+
+const __module$6 = readShared("@mui/material/utils");
+'default' in __module$6 ? __module$6.default : __module$6;
+const createSvgIcon = __module$6["createSvgIcon"];
+
+const __module$5 = readShared("react/jsx-runtime");
+'default' in __module$5 ? __module$5.default : __module$5;
+const jsx = __module$5["jsx"];
+
+var DeleteOutlineOutlinedIcon = createSvgIcon(/*#__PURE__*/jsx("path", {
+  d: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM8 9h8v10H8zm7.5-5-1-1h-5l-1 1H5v2h14V4z"
+}), 'DeleteOutlineOutlined');
+
+var VisibilityOutlinedIcon = createSvgIcon(/*#__PURE__*/jsx("path", {
+  d: "M12 6c3.79 0 7.17 2.13 8.82 5.5C19.17 14.87 15.79 17 12 17s-7.17-2.13-8.82-5.5C4.83 8.13 8.21 6 12 6m0-2C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4m0 5c1.38 0 2.5 1.12 2.5 2.5S13.38 14 12 14s-2.5-1.12-2.5-2.5S10.62 9 12 9m0-2c-2.48 0-4.5 2.02-4.5 4.5S9.52 16 12 16s4.5-2.02 4.5-4.5S14.48 7 12 7"
+}), 'VisibilityOutlined');
+
+var CachedOutlinedIcon = createSvgIcon(/*#__PURE__*/jsx("path", {
+  d: "m19 8-4 4h3c0 3.31-2.69 6-6 6-1.01 0-1.97-.25-2.8-.7l-1.46 1.46C8.97 19.54 10.43 20 12 20c4.42 0 8-3.58 8-8h3zM6 12c0-3.31 2.69-6 6-6 1.01 0 1.97.25 2.8.7l1.46-1.46C15.03 4.46 13.57 4 12 4c-4.42 0-8 3.58-8 8H1l4 4 4-4z"
+}), 'CachedOutlined');
+
+const __module$4 = readShared("@mui/material/ListItemIcon");
+var ListItemIcon = 'default' in __module$4 ? __module$4.default : __module$4;
+
+const __module$3 = readShared("@mui/material/MenuItem");
+var MenuItem = 'default' in __module$3 ? __module$3.default : __module$3;
+
+const __module$2 = readShared("@mui/material/ListItemText");
+var ListItemText = 'default' in __module$2 ? __module$2.default : __module$2;
+
+const __module$1 = readShared("@mui/material/Button");
+var Button = 'default' in __module$1 ? __module$1.default : __module$1;
+
+const __module = readShared("@mui/material");
+'default' in __module ? __module.default : __module;
+const MenuList = __module["MenuList"];
+
 function findApodInstance(dataSources) {
     var _a, _b;
     var instances = (_a = dataSources === null || dataSources === void 0 ? void 0 : dataSources.instances) !== null && _a !== void 0 ? _a : [];
@@ -116,7 +223,6 @@ function ApodControl(props) {
     var _g = useState(false), loading = _g[0], setLoading = _g[1];
     var _h = useState(null), error = _h[0], setError = _h[1];
     useEffect(function () {
-        console.log('value', value);
         setPreview(value);
     }, [value]);
     var instance = useMemo(function () { return findApodInstance(dataSources); }, [dataSources]);
@@ -142,7 +248,6 @@ function ApodControl(props) {
                     resource = _c.sent();
                     apod = (_b = resource === null || resource === void 0 ? void 0 : resource[0]) === null || _b === void 0 ? void 0 : _b.apod;
                     setPreview(apod);
-                    console.log('apod', apod);
                     setValue(apod);
                     return [3 /*break*/, 5];
                 case 3:
@@ -168,7 +273,7 @@ function ApodControl(props) {
     }
     // WordPress APOD: `url` is the article page; the image file is `hdurl`.
     var mediaUrl = (preview === null || preview === void 0 ? void 0 : preview.hdurl) || (preview === null || preview === void 0 ? void 0 : preview.url);
-    return (jsxs(Stack, { spacing: 1.5, id: id, children: [!instance && dsReady && (jsx(Alert, { severity: "warning", children: "Bind an Astronomy Picture of the Day data source (interface apod-image) on this field to fetch the picture of the day." })), error && (jsx(Alert, { severity: "error", onClose: function () { return setError(null); }, children: error })), !preview && (jsx(Box, { sx: {
+    return (jsxs(Stack, { spacing: 1.5, id: id, children: [!instance && dsReady && (jsx$1(Alert, { severity: "warning", children: "Bind an Astronomy Picture of the Day data source (interface apod-image) on this field to fetch the picture of the day." })), error && (jsx$1(Alert, { severity: "error", onClose: function () { return setError(null); }, children: error })), !preview && (jsx$1(Box, { sx: {
                     p: 1,
                     gap: 1,
                     py: 0.5,
@@ -177,11 +282,11 @@ function ApodControl(props) {
                     flexWrap: 'wrap',
                     color: 'primary.main',
                     justifyContent: 'center'
-                }, children: jsx(MenuList, { children: jsxs(MenuItem, { component: Button, variant: "text", loading: loading, onClick: fetchApod, disabled: Boolean(readonly) || loading || !instance, sx: { flexDirection: 'column', justifyContent: 'center' }, children: [jsx(ListItemIcon, { sx: { mr: 0, color: 'inherit' }, children: jsx(CachedOutlinedIcon, {}) }), jsx(ListItemText, { children: jsx(Typography, { children: "Fetch Astronomy Picture of the Day" }) })] }) }) })), preview && (jsxs(Card, { sx: { display: 'flex' }, children: [mediaUrl && (jsx(CardMedia, { component: "img", sx: { width: '40%' }, image: mediaUrl, alt: preview.title || 'Astronomy Picture of the Day' })), jsx(Box, { sx: { display: 'flex', flexDirection: 'column' }, children: jsxs(CardContent, { sx: { flex: '1 0 auto' }, children: [jsx(Typography, { component: "div", variant: "body1", marginBottom: 1, children: preview.title || 'Astronomy Picture of the Day' }), preview.date && (jsxs(Typography, { variant: "caption", color: "text.secondary", display: "block", gutterBottom: true, children: [preview.date, preview.copyright ? " \u00B7 \u00A9 ".concat(preview.copyright) : ''] })), preview.explanation && (jsx(Typography, { variant: "body2", color: "text.secondary", children: preview.explanation })), jsxs(Box, { sx: { mt: 1 }, children: [preview && !readonly && (jsx(Tooltip, { title: "Refresh Astronomy Picture of the Day", children: jsx(IconButton, { size: "small", onClick: fetchApod, disabled: Boolean(readonly) || loading || !instance, children: jsx(CachedOutlinedIcon, {}) }) })), preview.hdurl && (jsx(Tooltip, { title: "HD image", children: jsx(IconButton, { size: "small", onClick: function () {
+                }, children: jsx$1(MenuList, { children: jsxs(MenuItem, { component: Button, variant: "text", loading: loading, onClick: fetchApod, disabled: Boolean(readonly) || loading || !instance, sx: { flexDirection: 'column', justifyContent: 'center' }, children: [jsx$1(ListItemIcon, { sx: { mr: 0, color: 'inherit' }, children: jsx$1(CachedOutlinedIcon, {}) }), jsx$1(ListItemText, { children: jsx$1(Typography, { children: "Fetch Astronomy Picture of the Day" }) })] }) }) })), preview && (jsxs(Card, { sx: { display: 'flex' }, children: [mediaUrl && (jsx$1(CardMedia, { component: "img", sx: { width: '40%' }, image: mediaUrl, alt: preview.title || 'Astronomy Picture of the Day' })), jsx$1(Box, { sx: { display: 'flex', flexDirection: 'column' }, children: jsxs(CardContent, { sx: { flex: '1 0 auto' }, children: [jsx$1(Typography, { component: "div", variant: "body1", marginBottom: 1, children: preview.title || 'Astronomy Picture of the Day' }), preview.date && (jsxs(Typography, { variant: "caption", color: "text.secondary", display: "block", gutterBottom: true, children: [preview.date, preview.copyright ? " \u00B7 \u00A9 ".concat(preview.copyright) : ''] })), preview.explanation && (jsx$1(Typography, { variant: "body2", color: "text.secondary", children: preview.explanation })), jsxs(Box, { sx: { mt: 1 }, children: [preview && !readonly && (jsx$1(Tooltip, { title: "Refresh Astronomy Picture of the Day", children: jsx$1(IconButton, { size: "small", onClick: fetchApod, disabled: Boolean(readonly) || loading || !instance, children: jsx$1(CachedOutlinedIcon, {}) }) })), preview.hdurl && (jsx$1(Tooltip, { title: "HD image", children: jsx$1(IconButton, { size: "small", onClick: function () {
                                                     if (preview.hdurl) {
                                                         window.open(preview.hdurl, '_blank');
                                                     }
-                                                }, children: jsx(VisibilityOutlinedIcon, {}) }) })), preview && !readonly && (jsx(Tooltip, { title: "Clear", children: jsx(IconButton, { size: "small", onClick: clearValue, disabled: readonly, children: jsx(DeleteOutlineOutlinedIcon, {}) }) }))] })] }) })] }))] }));
+                                                }, children: jsx$1(VisibilityOutlinedIcon, {}) }) })), preview && !readonly && (jsx$1(Tooltip, { title: "Clear", children: jsx$1(IconButton, { size: "small", onClick: clearValue, disabled: readonly, children: jsx$1(DeleteOutlineOutlinedIcon, {}) }) }))] })] }) })] }))] }));
 }
 
 /**
@@ -234,4 +339,7 @@ var plugin = {
     }
 };
 
-export { plugin as default };
+const __stamped = stampEntry({ default: plugin }, {"pluginId":"org.craftercms.examples","pluginVersion":"1.0.0","crafterCmsVersions":[{"major":5,"minor":0,"patch":0}],"studioUi":"6.0.0-alpha.0","productVersions":["5.0"]});
+var apodControlPlugin = __stamped.default;
+
+export { apodControlPlugin as default };

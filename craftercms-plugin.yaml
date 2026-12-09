@@ -40,25 +40,8 @@ plugin:
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
+  # Built with @craftercms/vite-plugin-studio, which targets Studio 5 (shared libraries from craftercms.modules).
   crafterCmsVersions:
-    - major: 4
-      minor: 1
-      patch: 2
-    - major: 4
-      minor: 1
-      patch: 3
-    - major: 4
-      minor: 1
-      patch: 4
-    - major: 4
-      minor: 2
-      patch: 0
-    - major: 4
-      minor: 2
-      patch: 1
-    - major: 4
-      minor: 2
-      patch: 2
     - major: 5
       minor: 0
       patch: 0
