@@ -1,0 +1,34 @@
+{
+  "pluginId": "org.craftercms.examples",
+  "pluginVersion": "1.0.0",
+  "crafterCmsVersions": [
+    {
+      "major": 5,
+      "minor": 0,
+      "patch": 0
+    }
+  ],
+  "studioUi": "6.0.0-alpha.0",
+  "productVersions": [
+    "5.0"
+  ],
+  "externals": [
+    "@mui/material",
+    "@mui/material/Alert",
+    "@mui/material/Box",
+    "@mui/material/Button",
+    "@mui/material/Card",
+    "@mui/material/CardContent",
+    "@mui/material/CardMedia",
+    "@mui/material/IconButton",
+    "@mui/material/ListItemIcon",
+    "@mui/material/ListItemText",
+    "@mui/material/MenuItem",
+    "@mui/material/Stack",
+    "@mui/material/Tooltip",
+    "@mui/material/Typography",
+    "@mui/material/utils",
+    "react",
+    "react/jsx-runtime"
+  ]
+}
